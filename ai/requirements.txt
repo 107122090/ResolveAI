@@ -1,0 +1,6 @@
+fastapi==0.115.12
+uvicorn==0.34.3
+langchain-core==0.3.65
+faiss-cpu==1.11.0
+numpy==2.2.6
+httpx==0.28.1
