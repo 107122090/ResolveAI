@@ -1,0 +1,71 @@
+<header><div class="brand"><span class="mark">R</span><div><strong>ResolveAI</strong><small>SUPPORT WORKSPACE</small></div></div>
+<span class="pill">Local demo · Human approval required</span></header>
+<main>
+  <div class="intro"><p class="eyebrow">INCIDENT OPERATIONS</p><h1>Support desk</h1><p>Review tickets, ground replies in policy, and track the resolution.</p></div>
+  @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
+  <div class="grid">
+    <aside>
+      <section class="card">
+        <div class="heading"><h2>New ticket</h2><button class="light" type="button" (click)="example()">Use example</button></div>
+        <form (ngSubmit)="create()">
+          <label for="subject">Subject</label><input id="subject" name="subject" [(ngModel)]="subject" required minlength="4" maxlength="120">
+          <label for="description">Customer issue</label><textarea id="description" name="description" [(ngModel)]="description" required minlength="8" maxlength="4000" rows="4"></textarea>
+          <button class="primary" [disabled]="busy() || subject.trim().length < 4 || description.trim().length < 8">Create ticket</button>
+        </form>
+      </section>
+      <section class="card queue">
+        <div class="heading"><h2>Ticket queue <small>{{ tickets().length }}</small></h2><button class="light" [disabled]="busy()" (click)="refresh()">Refresh</button></div>
+        @for (ticket of tickets(); track ticket.id) {
+          <button class="queue-item" [class.selected]="current()?.id === ticket.id" [disabled]="busy()" (click)="select(ticket)">
+            <strong>{{ ticket.subject }}</strong><span>{{ ticket.status }} @if (ticket.analysis) { · {{ ticket.analysis.priority }} }</span>
+          </button>
+        } @empty { <p>No tickets yet.</p> }
+      </section>
+    </aside>
+    <section class="card detail">
+      @if (current(); as ticket) {
+        <div class="heading"><p class="eyebrow">TICKET DETAIL</p><span class="pill">{{ ticket.status }}</span></div>
+        <h2 class="title">{{ ticket.subject }}</h2><p class="description">{{ ticket.description }}</p>
+        @if (ticket.status === 'Open' || ticket.status === 'Needs review') {
+          <button class="primary" [disabled]="busy()" (click)="analyze(ticket)">{{ ticket.analysis ? 'Regenerate draft' : 'Analyze and draft' }}</button>
+        }
+        @if (ticket.analysis; as analysis) {
+          <div class="analysis">
+            <div class="heading"><h3>Analysis</h3><span class="pill">{{ analysis.mode === 'demo' ? 'Offline demo' : 'Gemini' }}</span></div>
+            <p class="tags"><span>{{ analysis.category }}</span><span>{{ analysis.priority }} priority</span></p>
+            <h3>Knowledge sources</h3>
+            @for (source of analysis.sources; track source.id) {
+              <details><summary>{{ source.id }} · {{ source.title }}</summary><p>{{ source.text }}</p></details>
+            } @empty { <p>No matching source cited. Verify the draft independently.</p> }
+            @if (ticket.status === 'Needs review') {
+              <label for="reply">Edit reply before approval</label><textarea id="reply" [(ngModel)]="reply" rows="6" maxlength="5000"></textarea>
+            } @else { <h3>{{ ticket.reply ? 'Approved reply' : 'Suggested reply (not approved)' }}</h3><p class="description">{{ ticket.reply ?? analysis.draft }}</p> }
+          </div>
+        }
+        @if (ticket.status !== 'Resolved') {
+          <label for="note">Agent note (required for escalation or resolution)</label><textarea id="note" [(ngModel)]="note" rows="2" maxlength="1000"></textarea>
+          <div class="actions">
+            @if (ticket.status === 'Needs review') {
+              <button class="primary" (click)="review(ticket, 'approve')" [disabled]="busy() || !reply.trim()">Approve reply</button>
+              <button (click)="review(ticket, 'reject')" [disabled]="busy()">Reject draft</button>
+            }
+            @if (ticket.status !== 'Escalated') {
+              <button (click)="review(ticket, 'escalate')" [disabled]="busy() || !note.trim()">Escalate</button>
+            }
+            @if (ticket.status === 'Approved' || ticket.status === 'Escalated') {
+              <button class="primary" (click)="review(ticket, 'resolve')" [disabled]="busy() || !note.trim()">Mark resolved</button>
+            }
+          </div>
+          <p class="hint">Approval records the reply here. This demo does not send messages to customers.</p>
+        }
+        <h3>Activity history</h3>
+        <ol class="history">@for (event of ticket.history; track $index) {
+          <li><strong>{{ event.event }}</strong><small>{{ event.at | date:'short' }}</small>
+          @if (event.note) { <p>{{ event.note }}</p> }</li>
+        }</ol>
+      } @else {
+        <div class="empty"><span class="mark">R</span><h2>No ticket selected</h2><p>Create a sample ticket to try triage and human review.</p></div>
+      }
+    </section>
+  </div>
+</main>
